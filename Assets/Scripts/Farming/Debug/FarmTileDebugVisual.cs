@@ -76,6 +76,12 @@ namespace FarmGame.Farming.Debugging
             ApplyColor(farmTile != null ? farmTile.State : FarmTileState.Empty);
         }
 
+        public void ConfigureTileSize(float size)
+        {
+            tileSize = Mathf.Max(0.1f, size);
+            Refresh();
+        }
+
         private void ApplyTileSize()
         {
             if (spriteRenderer == null)
@@ -85,8 +91,7 @@ namespace FarmGame.Farming.Debugging
 
             if (spriteRenderer != null)
             {
-                spriteRenderer.drawMode = SpriteDrawMode.Sliced;
-                spriteRenderer.size = new Vector2(tileSize, tileSize);
+                spriteRenderer.drawMode = SpriteDrawMode.Simple;
 
                 if (spriteRenderer.sprite != null)
                 {
@@ -98,6 +103,10 @@ namespace FarmGame.Farming.Debugging
                             tileSize / spriteSize.y,
                             1f);
                     }
+                }
+                else
+                {
+                    transform.localScale = new Vector3(tileSize, tileSize, 1f);
                 }
             }
 
