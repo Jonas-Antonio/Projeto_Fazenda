@@ -18,7 +18,7 @@ namespace FarmGame.Farming.Debugging
 
         private void Update()
         {
-            if (!Input.GetMouseButtonDown(0) || targetCamera == null)
+            if ((!Input.GetMouseButtonDown(0) && !Input.GetMouseButtonDown(1)) || targetCamera == null)
             {
                 return;
             }
@@ -27,7 +27,36 @@ namespace FarmGame.Farming.Debugging
             Vector2 point = new(worldPoint.x, worldPoint.y);
             Collider2D hit = Physics2D.OverlapPoint(point);
 
-            if (hit == null || !hit.TryGetComponent(out FarmTile tile))
+            if (hit == null)
+            {
+                return;
+            }
+
+            hit.TryGetComponent(out BreakableTileDebug breakableTile);
+
+            if (Input.GetMouseButtonDown(1) && hit.TryGetComponent(out FarmTile _))
+            {
+                if (breakableTile == null)
+                {
+                    breakableTile = hit.gameObject.AddComponent<BreakableTileDebug>();
+                }
+
+                breakableTile.ToggleBroken();
+
+                if (!breakableTile.IsBroken && hit.TryGetComponent(out FarmTileDebugVisual visual))
+                {
+                    visual.Refresh();
+                }
+
+                return;
+            }
+
+            if (!hit.TryGetComponent(out FarmTile tile))
+            {
+                return;
+            }
+
+            if (breakableTile != null && breakableTile.IsBroken)
             {
                 return;
             }

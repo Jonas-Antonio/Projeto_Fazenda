@@ -53,12 +53,23 @@ namespace FarmGame.Farming.Debugging
 
         private void ApplyColor(FarmTileState tileState)
         {
+            BreakableTileDebug breakableTile = GetComponent<BreakableTileDebug>();
+            if (breakableTile != null && breakableTile.IsBroken)
+            {
+                return;
+            }
+
             if (spriteRenderer == null)
             {
                 spriteRenderer = GetComponent<SpriteRenderer>();
             }
 
             spriteRenderer.color = GetColor(tileState);
+        }
+
+        public void Refresh()
+        {
+            ApplyColor(farmTile != null ? farmTile.State : FarmTileState.Empty);
         }
 
         private Color GetColor(FarmTileState tileState)
