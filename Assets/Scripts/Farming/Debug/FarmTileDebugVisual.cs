@@ -4,8 +4,10 @@ namespace FarmGame.Farming.Debugging
 {
     [RequireComponent(typeof(FarmTile))]
     [RequireComponent(typeof(SpriteRenderer))]
+    [RequireComponent(typeof(BoxCollider2D))]
     public sealed class FarmTileDebugVisual : MonoBehaviour
     {
+        [SerializeField, Min(0.1f)] private float tileSize = 1.05f;
         [SerializeField] private Color emptyColor = new(0.35f, 0.24f, 0.16f);
         [SerializeField] private Color preparedColor = new(0.56f, 0.36f, 0.22f);
         [SerializeField] private Color plantedColor = new(0.28f, 0.48f, 0.25f);
@@ -19,6 +21,7 @@ namespace FarmGame.Farming.Debugging
         {
             farmTile = GetComponent<FarmTile>();
             spriteRenderer = GetComponent<SpriteRenderer>();
+            ApplyTileSize();
             ApplyColor(farmTile.State);
         }
 
@@ -42,12 +45,12 @@ namespace FarmGame.Farming.Debugging
 
         private void OnValidate()
         {
-            SpriteRenderer renderer = GetComponent<SpriteRenderer>();
             FarmTile tile = GetComponent<FarmTile>();
+            ApplyTileSize();
 
-            if (renderer != null && tile != null)
+            if (spriteRenderer != null && tile != null)
             {
-                renderer.color = GetColor(tile.State);
+                spriteRenderer.color = GetColor(tile.State);
             }
         }
 
@@ -69,7 +72,42 @@ namespace FarmGame.Farming.Debugging
 
         public void Refresh()
         {
+            ApplyTileSize();
             ApplyColor(farmTile != null ? farmTile.State : FarmTileState.Empty);
+        }
+
+        private void ApplyTileSize()
+        {
+            if (spriteRenderer == null)
+            {
+                spriteRenderer = GetComponent<SpriteRenderer>();
+            }
+
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.drawMode = SpriteDrawMode.Sliced;
+                spriteRenderer.size = new Vector2(tileSize, tileSize);
+
+                if (spriteRenderer.sprite != null)
+                {
+                    Vector2 spriteSize = spriteRenderer.sprite.bounds.size;
+                    if (spriteSize.x > 0f && spriteSize.y > 0f)
+                    {
+                        transform.localScale = new Vector3(
+                            tileSize / spriteSize.x,
+                            tileSize / spriteSize.y,
+                            1f);
+                    }
+                }
+            }
+
+            if (TryGetComponent(out BoxCollider2D boxCollider))
+            {
+                Vector3 scale = transform.localScale;
+                float colliderWidth = scale.x > 0f ? tileSize / scale.x : tileSize;
+                float colliderHeight = scale.y > 0f ? tileSize / scale.y : tileSize;
+                boxCollider.size = new Vector2(colliderWidth, colliderHeight);
+            }
         }
 
         private Color GetColor(FarmTileState tileState)
