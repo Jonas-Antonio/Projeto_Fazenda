@@ -1,4 +1,3 @@
-using FarmGame.Items;
 using UnityEngine;
 
 namespace FarmGame.Farming.Debugging
@@ -6,15 +5,16 @@ namespace FarmGame.Farming.Debugging
     public sealed class FarmTileTestController : MonoBehaviour
     {
         [SerializeField] private Camera targetCamera;
-        [SerializeField] private PlantData testPlant;
-        [SerializeField] private bool rebuildGridOnPlay = true;
-        [SerializeField, Min(1)] private int gridWidth = 18;
-        [SerializeField, Min(1)] private int gridHeight = 10;
-        [SerializeField, Min(0.1f)] private float tileSize = 0.45f;
-        [SerializeField, Min(0f)] private float tileGap = 0.02f;
-        [SerializeField, Min(0.1f)] private float playerMoveSpeed = 4f;
+        [SerializeField] private bool rebuildWorldOnPlay = true;
+        [SerializeField, Min(4)] private int worldWidth = 32;
+        [SerializeField, Min(1)] private int groundLayers = 4;
+        [SerializeField, Min(0.1f)] private float tileSize = 0.4f;
+        [SerializeField, Min(0.1f)] private float playerMoveSpeed = 5f;
+        [SerializeField, Min(0.1f)] private float playerJumpForce = 8f;
 
-        private GameObject generatedGrid;
+        private Sprite tileSprite;
+        private Sprite plantSprite;
+        private GameObject generatedWorld;
 
         private void Awake()
         {
@@ -23,14 +23,12 @@ namespace FarmGame.Farming.Debugging
                 targetCamera = Camera.main;
             }
 
-            if (testPlant == null)
-            {
-                testPlant = CreateRuntimeTestPlant();
-            }
+            tileSprite = CreateRuntimeSquareSprite("Runtime World Tile Sprite");
+            plantSprite = CreateRuntimeSquareSprite("Runtime Sprout Sprite");
 
-            if (rebuildGridOnPlay)
+            if (rebuildWorldOnPlay)
             {
-                BuildRuntimeTestScene();
+                BuildRuntimeWorld();
             }
         }
 
@@ -45,84 +43,129 @@ namespace FarmGame.Farming.Debugging
             Vector2 point = new(worldPoint.x, worldPoint.y);
             Collider2D hit = Physics2D.OverlapPoint(point);
 
-            if (hit == null)
+            if (hit == null || !hit.TryGetComponent(out BreakableWorldTile tile))
             {
                 return;
             }
 
-            hit.TryGetComponent(out BreakableTileDebug breakableTile);
-
-            if (Input.GetMouseButtonDown(0) && hit.TryGetComponent(out FarmTile _))
+            if (Input.GetMouseButtonDown(0))
             {
-                if (breakableTile == null)
-                {
-                    breakableTile = hit.gameObject.AddComponent<BreakableTileDebug>();
-                }
-
-                breakableTile.ToggleBroken();
-
-                if (!breakableTile.IsBroken && hit.TryGetComponent(out FarmTileDebugVisual visual))
-                {
-                    visual.Refresh();
-                }
-
+                tile.Break();
                 return;
             }
 
-            if (!Input.GetMouseButtonDown(1) || !hit.TryGetComponent(out FarmTile tile))
+            if (Input.GetMouseButtonDown(1))
             {
-                return;
+                tile.Plant(plantSprite);
             }
-
-            if (breakableTile != null && breakableTile.IsBroken)
-            {
-                return;
-            }
-
-            AdvanceTile(tile);
         }
 
-        private void BuildRuntimeTestScene()
+        private void BuildRuntimeWorld()
         {
             HideExistingGrid("Farm Grid 3x3");
             HideExistingGrid("Farm Tilemap Test Grid");
+            HideExistingGrid("Platform Farm Test World");
 
-            if (targetCamera != null)
+            generatedWorld = new GameObject("Platform Farm Test World");
+
+            float startX = -(worldWidth - 1) * tileSize * 0.5f;
+
+            for (int layer = 0; layer < groundLayers; layer++)
             {
-                targetCamera.clearFlags = CameraClearFlags.SolidColor;
-                targetCamera.backgroundColor = new Color(0.08f, 0.11f, 0.12f);
-                targetCamera.orthographic = true;
-                targetCamera.orthographicSize = Mathf.Max(3.2f, gridHeight * (tileSize + tileGap) * 0.35f);
-                targetCamera.transform.position = new Vector3(0f, 0f, -10f);
-            }
-
-            generatedGrid = new GameObject("Farm Tilemap Test Grid");
-            Sprite tileSprite = CreateRuntimeSquareSprite("Runtime Tile Sprite");
-            float step = tileSize + tileGap;
-            Vector2 origin = new(
-                -(gridWidth - 1) * step * 0.5f,
-                -(gridHeight - 1) * step * 0.5f);
-
-            for (int y = 0; y < gridHeight; y++)
-            {
-                for (int x = 0; x < gridWidth; x++)
+                for (int x = 0; x < worldWidth; x++)
                 {
-                    GameObject tileObject = new($"Tile {x},{y}");
-                    tileObject.transform.SetParent(generatedGrid.transform);
-                    tileObject.transform.position = new Vector3(origin.x + x * step, origin.y + y * step, 0f);
-
-                    SpriteRenderer renderer = tileObject.AddComponent<SpriteRenderer>();
-                    renderer.sprite = tileSprite;
-                    renderer.sortingOrder = 0;
-
-                    tileObject.AddComponent<BoxCollider2D>();
-                    tileObject.AddComponent<FarmTile>();
-                    FarmTileDebugVisual visual = tileObject.AddComponent<FarmTileDebugVisual>();
-                    visual.ConfigureTileSize(tileSize);
+                    CreateWorldTile(
+                        generatedWorld.transform,
+                        new Vector2(startX + x * tileSize, -layer * tileSize),
+                        layer == 0 ? new Color(0.34f, 0.22f, 0.13f) : new Color(0.22f, 0.15f, 0.1f));
                 }
             }
 
-            CreateRuntimePlayer();
+            CreatePlatform(startX + 5 * tileSize, 2.0f, 7);
+            CreatePlatform(startX + 17 * tileSize, 3.2f, 6);
+            CreatePlatform(startX + 24 * tileSize, 1.25f, 4);
+            CreateColumn(startX + 14 * tileSize, 0.4f, 3);
+
+            CreateRuntimePlayer(new Vector2(startX + 3 * tileSize, tileSize * 2.4f));
+            ConfigureCamera();
+        }
+
+        private void CreatePlatform(float startX, float y, int width)
+        {
+            for (int i = 0; i < width; i++)
+            {
+                CreateWorldTile(
+                    generatedWorld.transform,
+                    new Vector2(startX + i * tileSize, y),
+                    new Color(0.38f, 0.25f, 0.15f));
+            }
+        }
+
+        private void CreateColumn(float x, float topY, int height)
+        {
+            for (int i = 0; i < height; i++)
+            {
+                CreateWorldTile(
+                    generatedWorld.transform,
+                    new Vector2(x, topY - i * tileSize),
+                    new Color(0.28f, 0.18f, 0.12f));
+            }
+        }
+
+        private void CreateWorldTile(Transform parent, Vector2 position, Color color)
+        {
+            GameObject tileObject = new("World Tile");
+            tileObject.transform.SetParent(parent);
+            tileObject.transform.position = position;
+            tileObject.transform.localScale = Vector3.one * tileSize;
+
+            SpriteRenderer renderer = tileObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = tileSprite;
+            renderer.color = color;
+            renderer.sortingOrder = 0;
+
+            BoxCollider2D collider = tileObject.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+
+            BreakableWorldTile tile = tileObject.AddComponent<BreakableWorldTile>();
+            tile.Configure(tileSize);
+        }
+
+        private void CreateRuntimePlayer(Vector2 position)
+        {
+            GameObject player = new("Test Player");
+            player.transform.position = position;
+            player.transform.localScale = new Vector3(tileSize * 0.75f, tileSize * 1.5f, 1f);
+
+            SpriteRenderer renderer = player.AddComponent<SpriteRenderer>();
+            renderer.sprite = CreateRuntimeSquareSprite("Runtime Player Sprite");
+            renderer.color = new Color(0.18f, 0.42f, 0.95f);
+            renderer.sortingOrder = 10;
+
+            Rigidbody2D body = player.AddComponent<Rigidbody2D>();
+            body.freezeRotation = true;
+            body.gravityScale = 3.2f;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+            BoxCollider2D collider = player.AddComponent<BoxCollider2D>();
+            collider.size = Vector2.one;
+
+            PlayerTestController playerController = player.AddComponent<PlayerTestController>();
+            playerController.Configure(playerMoveSpeed, playerJumpForce);
+        }
+
+        private void ConfigureCamera()
+        {
+            if (targetCamera == null)
+            {
+                return;
+            }
+
+            targetCamera.clearFlags = CameraClearFlags.SolidColor;
+            targetCamera.backgroundColor = new Color(0.1f, 0.13f, 0.16f);
+            targetCamera.orthographic = true;
+            targetCamera.orthographicSize = 4.2f;
+            targetCamera.transform.position = new Vector3(0f, 1.1f, -10f);
         }
 
         private void HideExistingGrid(string gridName)
@@ -132,20 +175,6 @@ namespace FarmGame.Farming.Debugging
             {
                 grid.SetActive(false);
             }
-        }
-
-        private void CreateRuntimePlayer()
-        {
-            GameObject player = new("Test Player");
-            SpriteRenderer renderer = player.AddComponent<SpriteRenderer>();
-            renderer.sprite = CreateRuntimeSquareSprite("Runtime Player Sprite");
-            renderer.color = new Color(0.18f, 0.42f, 0.95f);
-            renderer.sortingOrder = 10;
-            player.transform.position = Vector3.zero;
-            player.transform.localScale = Vector3.one * 0.35f;
-
-            PlayerTestController playerController = player.AddComponent<PlayerTestController>();
-            playerController.Configure(playerMoveSpeed);
         }
 
         private Sprite CreateRuntimeSquareSprite(string spriteName)
@@ -174,38 +203,6 @@ namespace FarmGame.Farming.Debugging
             sprite.name = spriteName;
             sprite.hideFlags = HideFlags.HideAndDontSave;
             return sprite;
-        }
-
-        private PlantData CreateRuntimeTestPlant()
-        {
-            PlantData plant = ScriptableObject.CreateInstance<PlantData>();
-            plant.plantId = "runtime_test_seed";
-            plant.displayName = "Runtime Test Seed";
-            plant.growthTime = 3f;
-            plant.harvestAmount = 1;
-            plant.element = PlantElement.Earth;
-            plant.rarity = PlantRarity.Common;
-            return plant;
-        }
-
-        private void AdvanceTile(FarmTile tile)
-        {
-            if (tile.State == FarmTileState.Empty)
-            {
-                tile.PrepareSoil();
-                tile.Plant(testPlant);
-            }
-
-            if (tile.State == FarmTileState.Prepared)
-            {
-                tile.Plant(testPlant);
-                return;
-            }
-
-            if (tile.State == FarmTileState.Ready)
-            {
-                tile.Harvest();
-            }
         }
     }
 }
