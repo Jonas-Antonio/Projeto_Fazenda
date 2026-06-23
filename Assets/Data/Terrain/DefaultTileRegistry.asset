@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25a79531735e8274087942f30785ac55, type: 3}
+  m_Name: DefaultTileRegistry
+  m_EditorClassIdentifier: Assembly-CSharp::FarmGame.Terrain.TileRegistry
+  definitions:
+  - {fileID: 11400000, guid: dba338cbe58b09e4c92e6ad7bae8ec79, type: 2}
+  - {fileID: 11400000, guid: 8af1cb4acf41e4048a8c232d0ba1be9d, type: 2}
+  - {fileID: 11400000, guid: 9a91752b7b9ca9f4498403d0ea948c61, type: 2}
