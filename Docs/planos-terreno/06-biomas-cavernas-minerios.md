@@ -39,3 +39,14 @@ O corte vertical jogável está pronto. Expanda o gerador através de passes det
 
 Três biomas são reconhecíveis, cavernas são contínuas, minérios respeitam profundidade e a seed continua totalmente determinística.
 
+## Implementado em 23/06/2026
+
+- [x] Definições editáveis de floresta, deserto e neve, incluindo materiais, relevo, cavernas, minérios e decoração.
+- [x] Relevo suavizado nas fronteiras; a coluna usa os materiais do bioma dominante.
+- [x] Cavernas 2D e túneis contínuos por coordenadas globais, preservando bedrock e paredes de fundo.
+- [x] Veios de carvão, cobre e ferro limitados por faixas de profundidade.
+- [x] Decoração determinística simples (troncos e cactos).
+- [x] Visualização F3 para biomas, cavernas e minérios no sandbox.
+- [x] Testes de seeds conhecidas, ordem de chunks, transições, profundidade, paredes e bedrock.
+
+Validação: os self-tests de núcleo, renderização, streaming e edição passaram no Unity 6000.3.2f1.

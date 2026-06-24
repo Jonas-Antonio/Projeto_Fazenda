@@ -72,6 +72,7 @@ namespace FarmGame.Terrain.Rendering
             if (worldData == null) throw new ArgumentNullException(nameof(worldData));
             if (chunkRenderer != null) chunkRenderer.HideAll();
             world = worldData;
+            if (chunkRenderer != null) chunkRenderer.SetWorld(world);
             desired.Clear();
             generationQueue.Clear();
             renderQueue.Clear();
@@ -193,7 +194,7 @@ namespace FarmGame.Terrain.Rendering
                 if (dx * dx + dy * dy > radiusSquared && !chunkRenderer.TryGetView(coord, out _))
                     scratchCoords.Add(coord);
             }
-            for (int i = 0; i < scratchCoords.Count; i++) world.ReleaseUnmodifiedChunk(scratchCoords[i]);
+            for (int i = 0; i < scratchCoords.Count; i++) world.SaveAndReleaseChunk(scratchCoords[i]);
         }
 
         private static WorkItem PopFirst(List<WorkItem> queue)

@@ -24,6 +24,22 @@ namespace FarmGame.Terrain
             TileChanged?.Invoke(this, localX, localY);
             return true;
         }
+        internal TileData[] CreateSnapshot()
+        {
+            TileData[] copy = new TileData[tiles.Length];
+            Array.Copy(tiles, copy, tiles.Length);
+            return copy;
+        }
+        internal void ApplyPersistedSnapshot(TileData[] snapshot)
+        {
+            if (snapshot == null || snapshot.Length != tiles.Length)
+                throw new ArgumentException("Persisted chunk has an invalid tile count.", nameof(snapshot));
+            Array.Copy(snapshot, tiles, tiles.Length);
+            IsGenerated = true;
+            HasPlayerChanges = true;
+            IsDirty = true;
+            Revision++;
+        }
         public void MarkClean() => IsDirty = false;
         internal void MarkDirty() => IsDirty = true;
         internal void MarkGenerated()

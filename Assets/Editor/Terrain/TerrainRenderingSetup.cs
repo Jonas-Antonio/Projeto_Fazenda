@@ -153,6 +153,44 @@ namespace FarmGame.Terrain.Editor
             RunRenderingSelfTest();
             RunStreamingSelfTest();
             RunEditingSelfTest();
+            RunCreativeModeSelfTest();
+        }
+
+        [MenuItem("Tools/Farm Game/Terrain/Run Creative Mode Self-Test")]
+        public static void RunCreativeModeSelfTest()
+        {
+            GameObject playerObject = new("Creative Mode Test Player");
+            GameObject controllerObject = new("Creative Mode Test Controller");
+            try
+            {
+                Rigidbody2D body = playerObject.AddComponent<Rigidbody2D>();
+                body.gravityScale = 3.2f;
+                BoxCollider2D collider = playerObject.AddComponent<BoxCollider2D>();
+                TerrainSandboxPlayer player = playerObject.AddComponent<TerrainSandboxPlayer>();
+                player.ConfigureCreative(14f, 3f);
+                player.SetCreativeMode(true, Vector2.zero);
+                Require(player.IsCreativeMode && body.bodyType == RigidbodyType2D.Kinematic && body.gravityScale == 0f && !collider.enabled,
+                    "Creative mode did not enable flight and noclip.");
+
+                WorldData world = new(12345);
+                CreativeModeController controller = controllerObject.AddComponent<CreativeModeController>();
+                controller.Initialize(player, world, null);
+                player.Teleport(new Vector2(15.5f, -100f));
+                controller.ReturnToSurface();
+                Require(Mathf.Abs(player.transform.position.y - (world.GetSurfaceHeight(15) + 4f)) < 0.01f,
+                    "Creative surface return selected the wrong height.");
+
+                player.SetCreativeMode(false, new Vector2(15.5f, world.GetSurfaceHeight(15) + 4f));
+                Require(!player.IsCreativeMode && body.bodyType == RigidbodyType2D.Dynamic &&
+                    Mathf.Abs(body.gravityScale - 3.2f) < 0.001f && collider.enabled,
+                    "Leaving creative mode did not restore normal physics.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(controllerObject);
+                UnityEngine.Object.DestroyImmediate(playerObject);
+            }
+            Debug.Log("Creative mode self-test passed: flight, noclip, surface return and physics restoration are valid.");
         }
 
         [MenuItem("Tools/Farm Game/Terrain/Run Editing Self-Test")]

@@ -36,3 +36,15 @@ O mundo pode ser explorado e editado. Implemente persistência segura das difere
 
 Todas as alterações reaparecem após reiniciar, saves incompletos não destroem o último estado válido e o formato possui versão documentada.
 
+## Implementado em 23/06/2026
+
+- [x] `WorldSaveService` desacoplado da UI, com snapshots imutáveis e fila serial assíncrona.
+- [x] Persistência exclusiva dos chunks alterados, incluindo foreground, background e flags.
+- [x] Formato binário versionado com seed, versão/fingerprint do gerador, timestamp e SHA-256.
+- [x] Escrita temporária com flush durável, substituição atômica e backup recuperável.
+- [x] Overlay carregado imediatamente depois da geração procedural do chunk.
+- [x] Snapshot e salvamento antes de liberar chunks distantes e no encerramento seguro.
+- [x] Diagnóstico de corrupção, recuperação automática do backup e rejeição explícita de versões desconhecidas.
+- [x] Testes para coordenadas positivas/negativas, chunks intactos, interrupção, backup, truncamento, versão futura e comparação célula a célula.
+
+Validação: compilação, self-test completo e smoke test em Play Mode passaram no Unity 6000.3.2f1.

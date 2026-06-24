@@ -15,6 +15,7 @@ namespace FarmGame.Terrain.Rendering
         private readonly HashSet<Vector2Int> pendingCells = new();
         private ChunkData data;
         private TerrainTilePalette palette;
+        private WorldData world;
         private Tilemap foreground;
         private Tilemap background;
         private bool fullSyncRequested;
@@ -27,6 +28,15 @@ namespace FarmGame.Terrain.Rendering
         {
             palette = tilePalette ?? throw new ArgumentNullException(nameof(tilePalette));
             EnsureTilemaps();
+        }
+
+        public void SetWorld(WorldData worldData)
+        {
+            if (world == worldData) return;
+            if (world != null) world.TileEdited -= OnWorldTileEdited;
+            world = worldData;
+            if (world != null) world.TileEdited += OnWorldTileEdited;
+            if (data != null) RequestFullRebuild();
         }
 
         public void Bind(ChunkData chunk, bool syncImmediately = true)
@@ -70,11 +80,43 @@ namespace FarmGame.Terrain.Rendering
 
         private void LateUpdate() => SyncNow();
 
-        private void OnDestroy() => Unbind();
+        private void OnDestroy()
+        {
+            Unbind();
+            if (world != null) world.TileEdited -= OnWorldTileEdited;
+        }
 
         private void OnTileChanged(ChunkData changedChunk, int localX, int localY)
         {
-            if (changedChunk == data) pendingCells.Add(new Vector2Int(localX, localY));
+            if (changedChunk == data) QueueNeighborhood(localX, localY);
+        }
+
+        private void OnWorldTileEdited(int globalX, int globalY)
+        {
+            if (data == null) return;
+            int originX = data.Coord.X * WorldConstants.ChunkSize;
+            int originY = data.Coord.Y * WorldConstants.ChunkSize;
+            QueueNeighborhood(globalX - originX, globalY - originY);
+        }
+
+        private void QueueNeighborhood(int localX, int localY)
+        {
+            int size = WorldConstants.ChunkSize;
+            for (int y = localY - 1; y <= localY + 1; y++)
+            for (int x = localX - 1; x <= localX + 1; x++)
+                if ((uint)x < size && (uint)y < size) pendingCells.Add(new Vector2Int(x, y));
+        }
+
+        public void RequestBorderRefresh()
+        {
+            int last = WorldConstants.ChunkSize - 1;
+            for (int i = 0; i <= last; i++)
+            {
+                pendingCells.Add(new Vector2Int(i, 0));
+                pendingCells.Add(new Vector2Int(i, last));
+                pendingCells.Add(new Vector2Int(0, i));
+                pendingCells.Add(new Vector2Int(last, i));
+            }
         }
 
         private void FullSync()
@@ -92,8 +134,8 @@ namespace FarmGame.Terrain.Rendering
                 {
                     TileData tile = data.GetTile(x, y);
                     int index = x + y * size;
-                    foregroundTiles[index] = palette.Resolve(tile.ForegroundId);
-                    backgroundTiles[index] = palette.Resolve(tile.BackgroundId);
+                    foregroundTiles[index] = Resolve(tile.ForegroundId, x, y, TerrainVisualLayer.Foreground);
+                    backgroundTiles[index] = Resolve(tile.BackgroundId, x, y, TerrainVisualLayer.Background);
                 }
 
                 foreground.SetTilesBlock(bounds, foregroundTiles);
@@ -113,12 +155,22 @@ namespace FarmGame.Terrain.Rendering
                 {
                     TileData tile = data.GetTile(cell.x, cell.y);
                     Vector3Int position = new(cell.x, cell.y, 0);
-                    foreground.SetTile(position, palette.Resolve(tile.ForegroundId));
-                    background.SetTile(position, palette.Resolve(tile.BackgroundId));
+                    foreground.SetTile(position, Resolve(tile.ForegroundId, cell.x, cell.y, TerrainVisualLayer.Foreground));
+                    background.SetTile(position, Resolve(tile.BackgroundId, cell.x, cell.y, TerrainVisualLayer.Background));
                 }
                 pendingCells.Clear();
                 if (data.Revision == revision) data.MarkClean();
             }
+        }
+
+        private TileBase Resolve(ushort id, int localX, int localY, TerrainVisualLayer layer)
+        {
+            if (id == WorldConstants.AirTileId) return null;
+            int globalX = data.Coord.X * WorldConstants.ChunkSize + localX;
+            int globalY = data.Coord.Y * WorldConstants.ChunkSize + localY;
+            byte mask = world != null ? TerrainAutotile.GetMask(world, globalX, globalY, id, layer) : (byte)0;
+            byte variation = world != null ? TerrainAutotile.GetVariation(world.Seed, globalX, globalY, id, layer) : (byte)0;
+            return palette.Resolve(id, mask, variation, layer);
         }
 
         private void EnsureTilemaps()

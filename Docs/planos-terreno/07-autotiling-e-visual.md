@@ -29,3 +29,17 @@ O conteúdo procedural existe, mas precisa de conexões visuais coerentes e feed
 
 Superfícies se conectam visualmente, alterações atualizam apenas a vizinhança necessária e nenhuma borda de chunk denuncia a divisão interna.
 
+## Implementado em 23/06/2026
+
+- [x] Máscara de 8 vizinhos com diagonais condicionadas aos dois cardinais adjacentes.
+- [x] Resolução visual em cache por material, camada, máscara e uma de quatro variações.
+- [x] Variação cosmética reproduzida por hash de seed e coordenada global, sem persistência.
+- [x] Foreground e background possuem regras, cores e colisão independentes.
+- [x] Edições recalculam somente a região 3x3 e propagam para views em chunks vizinhos.
+- [x] Entrada de novos chunks atualiza suas bordas compartilhadas, incluindo diagonais.
+- [x] Grama e neve recebem acabamento de superfície; terra, pedra, areia, minérios e materiais de bioma recebem bordas e variações coerentes.
+- [x] Mineração possui rachaduras progressivas, partículas, som padrão sintetizado e impacto visual curto.
+- [x] Marcadores `Terrain.ChunkView.FullSync` e `Terrain.ChunkView.LocalSync` mantidos para medição no Profiler.
+- [x] Self-test cobre isolamento, canto de 8 vizinhos, determinismo e conexão atravessando borda de chunk.
+
+Validação: compilação e self-tests de núcleo/autotiling, renderização, streaming e edição passaram no Unity 6000.3.2f1.

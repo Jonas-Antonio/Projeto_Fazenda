@@ -11,6 +11,7 @@ namespace FarmGame.Terrain.Rendering
         private readonly Dictionary<ChunkCoord, ChunkView> views = new();
         private readonly Stack<ChunkView> pool = new();
         private TerrainTilePalette palette;
+        private WorldData world;
 
         public int ActiveViewCount => views.Count;
         public int PooledViewCount => pool.Count;
@@ -26,6 +27,12 @@ namespace FarmGame.Terrain.Rendering
             palette = new TerrainTilePalette(registry);
         }
 
+        public void SetWorld(WorldData worldData)
+        {
+            world = worldData;
+            foreach (ChunkView view in views.Values) view.SetWorld(world);
+        }
+
         public ChunkView Show(ChunkData chunk, bool syncImmediately = true)
         {
             EnsureInitialized();
@@ -36,8 +43,10 @@ namespace FarmGame.Terrain.Rendering
             }
             ChunkView view = pool.Count > 0 ? pool.Pop() : CreateView();
             view.gameObject.SetActive(true);
+            view.SetWorld(world);
             view.Bind(chunk, syncImmediately);
             views.Add(chunk.Coord, view);
+            RefreshSharedBorders(chunk.Coord);
             return view;
         }
 
@@ -67,6 +76,21 @@ namespace FarmGame.Terrain.Rendering
             ChunkView view = instance.AddComponent<ChunkView>();
             view.Initialize(palette);
             return view;
+        }
+
+        private void RefreshSharedBorders(ChunkCoord coord)
+        {
+            if (!views.TryGetValue(coord, out ChunkView center)) return;
+            center.RequestBorderRefresh();
+            ChunkCoord[] neighbors =
+            {
+                new(coord.X - 1, coord.Y), new(coord.X + 1, coord.Y),
+                new(coord.X, coord.Y - 1), new(coord.X, coord.Y + 1),
+                new(coord.X - 1, coord.Y - 1), new(coord.X + 1, coord.Y - 1),
+                new(coord.X - 1, coord.Y + 1), new(coord.X + 1, coord.Y + 1)
+            };
+            for (int i = 0; i < neighbors.Length; i++)
+                if (views.TryGetValue(neighbors[i], out ChunkView view)) view.RequestBorderRefresh();
         }
 
         private void EnsureInitialized()
